@@ -1,0 +1,1798 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Trap Timing Explorer · v0.5</title>
+<style>
+:root{
+  --bg:#0a0b0d; --panel:#121418; --panel2:#181b20; --line:#2b2f36; --line2:#3a3f48;
+  --text:#ebe8e1; --muted:#a6a39a; --dim:#77756e;
+  --accent:rgb(232,190,104);
+  --fluid:#d9d4c7;
+  --u:1px;
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--text);
+  font:15px/1.45 "Segoe UI",system-ui,-apple-system,"Helvetica Neue",Arial,sans-serif}
+.wrap{max-width:1240px;margin:0 auto;padding:22px 20px 36px}
+h1{font-size:26px;line-height:1.2;margin:0;font-weight:600}
+h1 .v{color:var(--muted);font-weight:400}
+h2{font-size:17px;line-height:1.3;margin:0 0 8px;font-weight:600}
+h3{font-size:12px;line-height:1.3;margin:0 0 8px;font-weight:600;letter-spacing:.07em;text-transform:uppercase;color:var(--muted)}
+p{margin:0 0 8px}
+.q{font-size:18px;margin:6px 0 4px}
+.readings{font-size:14.5px;color:var(--muted);margin:0 0 10px}
+.notice{border-left:3px solid var(--accent);padding:4px 12px;color:var(--muted);font-size:13.5px;max-width:940px;margin:0}
+.notice b{color:var(--text);font-weight:600}
+.fine{font-size:12.5px;color:var(--muted);margin:6px 0 0}
+button{font:inherit;color:inherit}
+
+/* scenario switch */
+.switch{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:18px 0 8px}
+.sc{display:block;width:100%;text-align:left;background:var(--panel);border:1px solid var(--line);border-radius:8px;
+  padding:10px 14px;cursor:pointer}
+.sc:hover{border-color:var(--line2)}
+.sc .k{display:block;font-size:12px;letter-spacing:.07em;text-transform:uppercase;color:var(--muted)}
+.sc .nm{display:block;font-size:16px;font-weight:600;margin-top:2px}
+.sc[aria-pressed="true"]{border:2px solid var(--accent);padding:9px 13px;background:var(--panel2)}
+.sc[aria-pressed="true"] .k{color:var(--accent)}
+.assume{margin:0 0 16px;font-size:14.5px;color:var(--muted)}
+.assume .av{color:var(--muted);white-space:nowrap}
+.assume .av.on{color:var(--text);font-weight:700;border-bottom:2px solid var(--accent)}
+
+/* layout */
+.main{display:grid;grid-template-columns:minmax(0,590px) minmax(0,1fr);gap:18px;align-items:start}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px;margin-top:18px;align-items:start}
+.box{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px 16px}
+
+/* trap switch and trap card */
+.tswitch{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:0 0 10px}
+.tb{display:block;width:100%;text-align:left;background:var(--panel2);border:1px solid var(--line);border-radius:7px;
+  padding:7px 12px;cursor:pointer;font-size:14.5px;font-weight:600}
+.tb:hover{border-color:var(--line2)}
+.tb[aria-pressed="true"]{border:2px solid var(--accent);padding:6px 11px}
+.tb .on{font-size:12px;letter-spacing:.07em;text-transform:uppercase;color:var(--accent)}
+.card{border:1px solid var(--line);border-radius:8px;padding:10px 10px 4px}
+.card .ct{font-size:16px;font-weight:600;margin:0 2px}
+.card .cn{font-size:13px;color:var(--muted);margin:1px 2px 8px}
+/* one level is one button across the card; the dividers between the levels are all alike */
+.lvl{display:flex;align-items:center;gap:12px;width:100%;padding:7px 6px;background:transparent;border:0;
+  border-top:1px solid var(--line);cursor:pointer;text-align:left}
+.lvl:hover{background:var(--panel2)}
+/* the selected level carries its ring inside, so that the focus ring outside stays visible on it */
+.lvl.sel{box-shadow:inset 0 0 0 2px var(--accent)}
+.ln{flex:0 0 150px;font-size:13px;line-height:1.3}
+.ln .n{display:inline-block;min-width:1.1em;color:var(--muted)}
+.ln .note{display:block;font-size:11.5px;color:var(--muted);margin-top:3px}
+.lc{display:flex;flex:1;min-width:0;flex-direction:column;align-items:center;justify-content:center;gap:2px;
+  min-height:70px;padding:6px 8px;border-radius:7px;border:1px solid var(--line2);background-color:var(--panel2);text-align:center}
+.chs{display:flex;gap:16px;justify-content:center;align-items:center;width:100%}
+.ch{display:flex;align-items:center;gap:8px;min-width:0}
+.cht{display:flex;flex-direction:column;align-items:flex-start;text-align:left}
+.sqbox{display:flex;align-items:center;justify-content:center;flex:none;width:calc(var(--u)*56);height:calc(var(--u)*56)}
+.sq{display:block;flex:none}
+.sq.oil{background:var(--fluid)}
+.sq.gas{border:2px solid var(--fluid);
+  background:repeating-linear-gradient(45deg,transparent 0 4px,rgba(217,212,199,.55) 4px 5.5px)}
+.chl{font-size:11px;letter-spacing:.07em;text-transform:uppercase;color:var(--muted)}
+.chv{font-size:12.5px;line-height:1.25;white-space:nowrap}
+.chv b{font-size:14px}
+.mark{display:block;width:26px;height:26px;color:var(--text)}
+.mark svg{display:block;width:100%;height:100%}
+.stl{font-size:13px;font-weight:600;line-height:1.25}
+.stv{font-size:12px;color:var(--muted);line-height:1.25}
+
+/* six states: sign, border and hatching differ, not colour alone */
+.lc.st-filled,.sw.st-filled{border-style:solid;background-image:none}
+.lc.st-model_zero,.sw.st-model_zero{border-style:solid;border-color:var(--muted);background-image:none}
+.lc.st-not_run,.sw.st-not_run{border-style:dashed;background-color:transparent;background-image:none}
+.lc.st-no_data,.sw.st-no_data{border-style:dotted;background-color:transparent;
+  background-image:radial-gradient(circle,rgba(166,163,154,.42) 1px,transparent 1.4px);background-size:9px 9px}
+.lc.st-absent,.sw.st-absent{border-style:solid;border-color:var(--line);background-color:transparent;
+  background-image:repeating-linear-gradient(135deg,transparent 0 7px,rgba(166,163,154,.26) 7px 8.5px)}
+.lc.st-not_correlated,.sw.st-not_correlated{border-style:double;border-width:3px;border-color:var(--line2);background-color:transparent;
+  background-image:repeating-linear-gradient(0deg,transparent 0 8px,rgba(166,163,154,.24) 8px 9.5px)}
+
+/* legends */
+.legends{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}
+.lg{border:1px solid var(--line);border-radius:8px;padding:10px 12px}
+.lg-st{grid-column:1 / -1}
+.lgs{display:flex;gap:14px;align-items:flex-end}
+.lgi{display:flex;flex-direction:column;align-items:center;gap:4px}
+.lg ul{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px 10px}
+.lg li{display:flex;align-items:center;gap:8px;font-size:12.5px;line-height:1.25}
+.sw{display:flex;align-items:center;justify-content:center;flex:none;width:34px;height:34px;border-radius:5px;
+  border:1px solid var(--line2);background-color:var(--panel2)}
+.sw .mark{width:20px;height:20px}
+
+/* level panel */
+.panel .sub{color:var(--muted);font-size:13px;margin:-4px 0 10px}
+.panel .sum p{margin:0 0 4px}
+.panel .sum p:first-child{font-size:16px;font-weight:600}
+.sec{margin-top:14px}
+.tlwrap{overflow:hidden}
+svg.tl{display:block;max-width:100%}
+.tl-lab{font-size:12.5px;fill:var(--text);paint-order:stroke;stroke:var(--panel);stroke-width:4px;stroke-linejoin:round}
+.tl-dim{font-size:12.5px;fill:var(--dim);paint-order:stroke;stroke:var(--panel);stroke-width:4px;stroke-linejoin:round}
+.tl-ax{font-size:11px;fill:var(--muted)}
+.ov{border:1px solid var(--line2);border-left:3px solid var(--accent);border-radius:6px;padding:8px 12px;margin-top:10px;
+  background:var(--panel2)}
+.ov .big{font-weight:600}
+.ov p{margin:0 0 3px}
+.caveat{margin:8px 0 0;font-style:italic;color:var(--text)}
+.evs{list-style:none;margin:0;padding:0}
+.evs li{padding:7px 0;border-top:1px solid var(--line);font-size:13.5px}
+.evs li:first-child{border-top:0;padding-top:0}
+.evs .en{font-weight:600}
+.evs .ea{color:var(--muted)}
+.evs .row2{display:block;margin-top:3px;font-size:12.5px;color:var(--muted)}
+.tag{display:inline-block;border:1px solid var(--line2);border-radius:999px;padding:0 8px;margin-right:6px;
+  font-size:11.5px;color:var(--text);white-space:nowrap}
+.hint{color:var(--muted)}
+
+/* what changed, what to check first */
+.chg{list-style:none;margin:0;padding:0}
+.chg li{padding:7px 0;border-top:1px solid var(--line);font-size:14px}
+.chg li b{font-weight:600}
+.chain{list-style:none;margin:0;padding:0;counter-reset:st}
+.chain>li{position:relative;padding:0 0 12px 30px;font-size:14px}
+.chain>li::before{counter-increment:st;content:counter(st);position:absolute;left:0;top:1px;width:20px;height:20px;
+  border:1px solid var(--line2);border-radius:50%;font-size:11.5px;line-height:18px;text-align:center;color:var(--muted)}
+.chain .st{display:block;font-size:12px;letter-spacing:.07em;text-transform:uppercase;color:var(--muted)}
+.chain .lead{font-weight:600;font-size:15px}
+.chain .why{display:block;color:var(--muted);font-size:13.5px;margin-top:2px}
+.ifs{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:4px}
+.if{border:1px solid var(--line);border-radius:7px;padding:8px 10px;background:var(--panel2)}
+.if .w{font-size:11.5px;letter-spacing:.07em;text-transform:uppercase;color:var(--muted);display:block}
+.if .o{display:block;font-weight:600;margin-bottom:4px}
+.rule{border-top:1px solid var(--line);padding-top:10px;margin:2px 0 0;font-size:14px}
+
+/* built-in checks */
+.checks{margin-top:18px}
+.verdict{font-size:16px;font-weight:700;margin:0 0 8px}
+.verdict.ok{color:var(--accent)}
+.cks{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:1fr 1fr;gap:4px 22px}
+.cks li{font-size:12.5px;color:var(--muted);line-height:1.35}
+.cks li b{color:var(--text);font-weight:600}
+.cks .r{display:inline-block;min-width:2.6em;font-weight:700;color:var(--text)}
+.sig{margin:16px 0 0;color:var(--muted);font-size:13.5px}
+
+/* one focus ring for every button, shown for keyboard focus; placed after the hover rules so that it wins */
+.sc:focus-visible,.tb:focus-visible,.lvl:focus-visible,button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+/* the levels touch each other: the focused one is lifted so that its ring is not covered by its neighbours */
+.lvl:focus-visible{position:relative;z-index:1}
+/* status line for screen readers: in the page, not on the screen */
+.vh{position:absolute;width:1px;height:1px;margin:-1px;padding:0;border:0;overflow:hidden;clip:rect(0 0 0 0);clip-path:inset(50%);white-space:nowrap}
+
+@media (max-width:980px){
+  .main,.two{grid-template-columns:minmax(0,1fr)}
+}
+@media (max-width:640px){
+  :root{--u:.72px}
+  body{font-size:14.5px}
+  .wrap{padding:14px 12px 28px}
+  h1{font-size:21px}
+  .q{font-size:16px}
+  .switch{grid-template-columns:1fr}
+  .box{padding:12px}
+  .card{padding:8px 6px 2px}
+  .lvl{gap:8px;padding:6px 2px}
+  .ln{flex-basis:84px;font-size:12px}
+  .lc{min-height:64px;padding:5px 4px}
+  .chs{gap:8px}
+  .ch{gap:5px}
+  .chv{font-size:12px}
+  .chv b{display:block;font-size:13.5px}
+  .stl{font-size:12px}
+  .stv{font-size:12px}
+  /* no text below 12 px on a narrow screen */
+  .chl,.ln .note,.tag,.if .w,.chain>li::before,.tl-ax{font-size:12px}
+  .legends{grid-template-columns:1fr}
+  .lg ul{grid-template-columns:1fr 1fr}
+  .ifs,.cks{grid-template-columns:1fr}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header id="head">
+    <h1>Trap Timing Explorer <span class="v">· v0.5</span></h1>
+    <p class="q">Could this trap have received and retained hydrocarbons?</p>
+    <p class="readings">One synthetic example, read under two thermal models.</p>
+    <p class="notice" id="notice"><b>Synthetic example.</b> A demonstration of the method: not a simulator, not a resource estimate and not a drilling recommendation. Every name, age and volume here is invented and set by hand for the two scenarios; nothing is computed from a basin model or measured.</p>
+  </header>
+
+  <div class="switch" id="switch"></div>
+  <p class="vh" id="live" role="status" aria-live="polite"></p>
+  <p class="assume" id="assume"></p>
+
+  <div class="main">
+    <section class="box" id="trapcard" aria-label="Trap card">
+      <h2>Trap card</h2>
+      <p class="fine" style="margin:-4px 0 10px">One trap at a time. Select a level to see its history.</p>
+      <div class="tswitch" id="tswitch"></div>
+      <div class="card" id="card"></div>
+      <div class="legends" id="legends"></div>
+    </section>
+    <section class="box panel" id="panel"></section>
+  </div>
+
+  <div class="two">
+    <section class="box" id="changed"></section>
+    <section class="box" id="checkfirst"></section>
+  </div>
+
+  <section class="box checks" id="checks"></section>
+  <p class="sig">Maxim Balagurov, Senior Geologist</p>
+</div>
+
+<script type="application/json" id="tte-data">{
+ "version": "v0.5",
+ "scenarios": [
+  {
+   "id": "1",
+   "name": "Cool thermal model: accumulation after the trap formed",
+   "tag": "cool"
+  },
+  {
+   "id": "2",
+   "name": "Hot thermal model: accumulation mostly before the trap formed",
+   "tag": "hot"
+  }
+ ],
+ "objects": [
+  "A",
+  "B"
+ ],
+ "intervals": [
+  {
+   "order": 1,
+   "name": "Upper sandstone",
+   "note": ""
+  },
+  {
+   "order": 2,
+   "name": "Middle sandstone",
+   "note": ""
+  },
+  {
+   "order": 3,
+   "name": "Lower sandstone",
+   "note": "main target, below the regional seal"
+  },
+  {
+   "order": 4,
+   "name": "Carbonate",
+   "note": ""
+  },
+  {
+   "order": 5,
+   "name": "Basal sandstone",
+   "note": ""
+  }
+ ],
+ "cells": [
+  {
+   "scenario": "1",
+   "object": "A",
+   "interval_order": 1,
+   "interval": "Upper sandstone",
+   "oil_mmbbl": null,
+   "gas_bcf": null,
+   "state": "no_data"
+  },
+  {
+   "scenario": "1",
+   "object": "B",
+   "interval_order": 1,
+   "interval": "Upper sandstone",
+   "oil_mmbbl": null,
+   "gas_bcf": null,
+   "state": "not_run"
+  },
+  {
+   "scenario": "1",
+   "object": "A",
+   "interval_order": 2,
+   "interval": "Middle sandstone",
+   "oil_mmbbl": 0,
+   "gas_bcf": 0,
+   "state": "model_zero"
+  },
+  {
+   "scenario": "1",
+   "object": "B",
+   "interval_order": 2,
+   "interval": "Middle sandstone",
+   "oil_mmbbl": 0,
+   "gas_bcf": 0,
+   "state": "model_zero"
+  },
+  {
+   "scenario": "1",
+   "object": "A",
+   "interval_order": 3,
+   "interval": "Lower sandstone",
+   "oil_mmbbl": 120,
+   "gas_bcf": 60,
+   "state": "filled"
+  },
+  {
+   "scenario": "1",
+   "object": "B",
+   "interval_order": 3,
+   "interval": "Lower sandstone",
+   "oil_mmbbl": 110,
+   "gas_bcf": 20,
+   "state": "filled"
+  },
+  {
+   "scenario": "1",
+   "object": "A",
+   "interval_order": 4,
+   "interval": "Carbonate",
+   "oil_mmbbl": null,
+   "gas_bcf": null,
+   "state": "absent"
+  },
+  {
+   "scenario": "1",
+   "object": "B",
+   "interval_order": 4,
+   "interval": "Carbonate",
+   "oil_mmbbl": null,
+   "gas_bcf": null,
+   "state": "not_correlated"
+  },
+  {
+   "scenario": "1",
+   "object": "A",
+   "interval_order": 5,
+   "interval": "Basal sandstone",
+   "oil_mmbbl": 0,
+   "gas_bcf": 0,
+   "state": "model_zero"
+  },
+  {
+   "scenario": "1",
+   "object": "B",
+   "interval_order": 5,
+   "interval": "Basal sandstone",
+   "oil_mmbbl": 0,
+   "gas_bcf": 0,
+   "state": "model_zero"
+  },
+  {
+   "scenario": "2",
+   "object": "A",
+   "interval_order": 1,
+   "interval": "Upper sandstone",
+   "oil_mmbbl": null,
+   "gas_bcf": null,
+   "state": "no_data"
+  },
+  {
+   "scenario": "2",
+   "object": "B",
+   "interval_order": 1,
+   "interval": "Upper sandstone",
+   "oil_mmbbl": null,
+   "gas_bcf": null,
+   "state": "not_run"
+  },
+  {
+   "scenario": "2",
+   "object": "A",
+   "interval_order": 2,
+   "interval": "Middle sandstone",
+   "oil_mmbbl": 0,
+   "gas_bcf": 0,
+   "state": "model_zero"
+  },
+  {
+   "scenario": "2",
+   "object": "B",
+   "interval_order": 2,
+   "interval": "Middle sandstone",
+   "oil_mmbbl": 0,
+   "gas_bcf": 0,
+   "state": "model_zero"
+  },
+  {
+   "scenario": "2",
+   "object": "A",
+   "interval_order": 3,
+   "interval": "Lower sandstone",
+   "oil_mmbbl": 25,
+   "gas_bcf": 55,
+   "state": "filled"
+  },
+  {
+   "scenario": "2",
+   "object": "B",
+   "interval_order": 3,
+   "interval": "Lower sandstone",
+   "oil_mmbbl": 20,
+   "gas_bcf": 15,
+   "state": "filled"
+  },
+  {
+   "scenario": "2",
+   "object": "A",
+   "interval_order": 4,
+   "interval": "Carbonate",
+   "oil_mmbbl": null,
+   "gas_bcf": null,
+   "state": "absent"
+  },
+  {
+   "scenario": "2",
+   "object": "B",
+   "interval_order": 4,
+   "interval": "Carbonate",
+   "oil_mmbbl": null,
+   "gas_bcf": null,
+   "state": "not_correlated"
+  },
+  {
+   "scenario": "2",
+   "object": "A",
+   "interval_order": 5,
+   "interval": "Basal sandstone",
+   "oil_mmbbl": 0,
+   "gas_bcf": 0,
+   "state": "model_zero"
+  },
+  {
+   "scenario": "2",
+   "object": "B",
+   "interval_order": 5,
+   "interval": "Basal sandstone",
+   "oil_mmbbl": 0,
+   "gas_bcf": 0,
+   "state": "model_zero"
+  }
+ ],
+ "events": [
+  {
+   "scenario": "1",
+   "object": "A",
+   "interval_order": 2,
+   "event": "trap_formed",
+   "age_from_ma": 70,
+   "age_to_ma": 65,
+   "set_in_scenario": "yes",
+   "real_case_needs": "thickness maps between pairs of horizons"
+  },
+  {
+   "scenario": "1",
+   "object": "A",
+   "interval_order": 2,
+   "event": "accumulation_window",
+   "age_from_ma": 50,
+   "age_to_ma": 30,
+   "set_in_scenario": "yes",
+   "real_case_needs": "a basin model: thermal history and source-rock kinetics"
+  },
+  {
+   "scenario": "1",
+   "object": "A",
+   "interval_order": 2,
+   "event": "uplift_erosion",
+   "age_from_ma": 10,
+   "age_to_ma": 5,
+   "set_in_scenario": "yes",
+   "real_case_needs": "erosion estimates from wells or outcrop"
+  },
+  {
+   "scenario": "1",
+   "object": "B",
+   "interval_order": 2,
+   "event": "trap_formed",
+   "age_from_ma": 70,
+   "age_to_ma": 65,
+   "set_in_scenario": "yes",
+   "real_case_needs": "thickness maps between pairs of horizons"
+  },
+  {
+   "scenario": "1",
+   "object": "B",
+   "interval_order": 2,
+   "event": "accumulation_window",
+   "age_from_ma": 50,
+   "age_to_ma": 30,
+   "set_in_scenario": "yes",
+   "real_case_needs": "a basin model: thermal history and source-rock kinetics"
+  },
+  {
+   "scenario": "1",
+   "object": "B",
+   "interval_order": 2,
+   "event": "fault_reactivated",
+   "age_from_ma": 20,
+   "age_to_ma": 15,
+   "set_in_scenario": "yes",
+   "real_case_needs": "seismic imaging of the fault against the seal"
+  },
+  {
+   "scenario": "1",
+   "object": "B",
+   "interval_order": 2,
+   "event": "uplift_erosion",
+   "age_from_ma": 10,
+   "age_to_ma": 5,
+   "set_in_scenario": "yes",
+   "real_case_needs": "erosion estimates from wells or outcrop"
+  },
+  {
+   "scenario": "1",
+   "object": "A",
+   "interval_order": 3,
+   "event": "trap_formed",
+   "age_from_ma": 70,
+   "age_to_ma": 65,
+   "set_in_scenario": "yes",
+   "real_case_needs": "thickness maps between pairs of horizons"
+  },
+  {
+   "scenario": "1",
+   "object": "A",
+   "interval_order": 3,
+   "event": "accumulation_window",
+   "age_from_ma": 50,
+   "age_to_ma": 30,
+   "set_in_scenario": "yes",
+   "real_case_needs": "a basin model: thermal history and source-rock kinetics"
+  },
+  {
+   "scenario": "1",
+   "object": "A",
+   "interval_order": 3,
+   "event": "uplift_erosion",
+   "age_from_ma": 10,
+   "age_to_ma": 5,
+   "set_in_scenario": "yes",
+   "real_case_needs": "erosion estimates from wells or outcrop"
+  },
+  {
+   "scenario": "1",
+   "object": "B",
+   "interval_order": 3,
+   "event": "trap_formed",
+   "age_from_ma": 70,
+   "age_to_ma": 65,
+   "set_in_scenario": "yes",
+   "real_case_needs": "thickness maps between pairs of horizons"
+  },
+  {
+   "scenario": "1",
+   "object": "B",
+   "interval_order": 3,
+   "event": "accumulation_window",
+   "age_from_ma": 50,
+   "age_to_ma": 30,
+   "set_in_scenario": "yes",
+   "real_case_needs": "a basin model: thermal history and source-rock kinetics"
+  },
+  {
+   "scenario": "1",
+   "object": "B",
+   "interval_order": 3,
+   "event": "fault_reactivated",
+   "age_from_ma": 20,
+   "age_to_ma": 15,
+   "set_in_scenario": "yes",
+   "real_case_needs": "seismic imaging of the fault against the seal"
+  },
+  {
+   "scenario": "1",
+   "object": "B",
+   "interval_order": 3,
+   "event": "uplift_erosion",
+   "age_from_ma": 10,
+   "age_to_ma": 5,
+   "set_in_scenario": "yes",
+   "real_case_needs": "erosion estimates from wells or outcrop"
+  },
+  {
+   "scenario": "1",
+   "object": "A",
+   "interval_order": 5,
+   "event": "trap_formed",
+   "age_from_ma": 70,
+   "age_to_ma": 65,
+   "set_in_scenario": "yes",
+   "real_case_needs": "thickness maps between pairs of horizons"
+  },
+  {
+   "scenario": "1",
+   "object": "A",
+   "interval_order": 5,
+   "event": "accumulation_window",
+   "age_from_ma": 50,
+   "age_to_ma": 30,
+   "set_in_scenario": "yes",
+   "real_case_needs": "a basin model: thermal history and source-rock kinetics"
+  },
+  {
+   "scenario": "1",
+   "object": "A",
+   "interval_order": 5,
+   "event": "no_migration_path",
+   "age_from_ma": null,
+   "age_to_ma": null,
+   "set_in_scenario": "yes",
+   "real_case_needs": "migration pathways from a calibrated basin model: carrier beds and structure through time"
+  },
+  {
+   "scenario": "1",
+   "object": "B",
+   "interval_order": 5,
+   "event": "trap_formed",
+   "age_from_ma": 70,
+   "age_to_ma": 65,
+   "set_in_scenario": "yes",
+   "real_case_needs": "thickness maps between pairs of horizons"
+  },
+  {
+   "scenario": "1",
+   "object": "B",
+   "interval_order": 5,
+   "event": "accumulation_window",
+   "age_from_ma": 50,
+   "age_to_ma": 30,
+   "set_in_scenario": "yes",
+   "real_case_needs": "a basin model: thermal history and source-rock kinetics"
+  },
+  {
+   "scenario": "1",
+   "object": "B",
+   "interval_order": 5,
+   "event": "no_migration_path",
+   "age_from_ma": null,
+   "age_to_ma": null,
+   "set_in_scenario": "yes",
+   "real_case_needs": "migration pathways from a calibrated basin model: carrier beds and structure through time"
+  },
+  {
+   "scenario": "2",
+   "object": "A",
+   "interval_order": 2,
+   "event": "trap_formed",
+   "age_from_ma": 70,
+   "age_to_ma": 65,
+   "set_in_scenario": "yes",
+   "real_case_needs": "thickness maps between pairs of horizons"
+  },
+  {
+   "scenario": "2",
+   "object": "A",
+   "interval_order": 2,
+   "event": "accumulation_window",
+   "age_from_ma": 80,
+   "age_to_ma": 60,
+   "set_in_scenario": "yes",
+   "real_case_needs": "a basin model: thermal history and source-rock kinetics"
+  },
+  {
+   "scenario": "2",
+   "object": "A",
+   "interval_order": 2,
+   "event": "uplift_erosion",
+   "age_from_ma": 10,
+   "age_to_ma": 5,
+   "set_in_scenario": "yes",
+   "real_case_needs": "erosion estimates from wells or outcrop"
+  },
+  {
+   "scenario": "2",
+   "object": "B",
+   "interval_order": 2,
+   "event": "trap_formed",
+   "age_from_ma": 70,
+   "age_to_ma": 65,
+   "set_in_scenario": "yes",
+   "real_case_needs": "thickness maps between pairs of horizons"
+  },
+  {
+   "scenario": "2",
+   "object": "B",
+   "interval_order": 2,
+   "event": "accumulation_window",
+   "age_from_ma": 80,
+   "age_to_ma": 60,
+   "set_in_scenario": "yes",
+   "real_case_needs": "a basin model: thermal history and source-rock kinetics"
+  },
+  {
+   "scenario": "2",
+   "object": "B",
+   "interval_order": 2,
+   "event": "fault_reactivated",
+   "age_from_ma": 20,
+   "age_to_ma": 15,
+   "set_in_scenario": "yes",
+   "real_case_needs": "seismic imaging of the fault against the seal"
+  },
+  {
+   "scenario": "2",
+   "object": "B",
+   "interval_order": 2,
+   "event": "uplift_erosion",
+   "age_from_ma": 10,
+   "age_to_ma": 5,
+   "set_in_scenario": "yes",
+   "real_case_needs": "erosion estimates from wells or outcrop"
+  },
+  {
+   "scenario": "2",
+   "object": "A",
+   "interval_order": 3,
+   "event": "trap_formed",
+   "age_from_ma": 70,
+   "age_to_ma": 65,
+   "set_in_scenario": "yes",
+   "real_case_needs": "thickness maps between pairs of horizons"
+  },
+  {
+   "scenario": "2",
+   "object": "A",
+   "interval_order": 3,
+   "event": "accumulation_window",
+   "age_from_ma": 80,
+   "age_to_ma": 60,
+   "set_in_scenario": "yes",
+   "real_case_needs": "a basin model: thermal history and source-rock kinetics"
+  },
+  {
+   "scenario": "2",
+   "object": "A",
+   "interval_order": 3,
+   "event": "uplift_erosion",
+   "age_from_ma": 10,
+   "age_to_ma": 5,
+   "set_in_scenario": "yes",
+   "real_case_needs": "erosion estimates from wells or outcrop"
+  },
+  {
+   "scenario": "2",
+   "object": "B",
+   "interval_order": 3,
+   "event": "trap_formed",
+   "age_from_ma": 70,
+   "age_to_ma": 65,
+   "set_in_scenario": "yes",
+   "real_case_needs": "thickness maps between pairs of horizons"
+  },
+  {
+   "scenario": "2",
+   "object": "B",
+   "interval_order": 3,
+   "event": "accumulation_window",
+   "age_from_ma": 80,
+   "age_to_ma": 60,
+   "set_in_scenario": "yes",
+   "real_case_needs": "a basin model: thermal history and source-rock kinetics"
+  },
+  {
+   "scenario": "2",
+   "object": "B",
+   "interval_order": 3,
+   "event": "fault_reactivated",
+   "age_from_ma": 20,
+   "age_to_ma": 15,
+   "set_in_scenario": "yes",
+   "real_case_needs": "seismic imaging of the fault against the seal"
+  },
+  {
+   "scenario": "2",
+   "object": "B",
+   "interval_order": 3,
+   "event": "uplift_erosion",
+   "age_from_ma": 10,
+   "age_to_ma": 5,
+   "set_in_scenario": "yes",
+   "real_case_needs": "erosion estimates from wells or outcrop"
+  },
+  {
+   "scenario": "2",
+   "object": "A",
+   "interval_order": 5,
+   "event": "trap_formed",
+   "age_from_ma": 70,
+   "age_to_ma": 65,
+   "set_in_scenario": "yes",
+   "real_case_needs": "thickness maps between pairs of horizons"
+  },
+  {
+   "scenario": "2",
+   "object": "A",
+   "interval_order": 5,
+   "event": "accumulation_window",
+   "age_from_ma": 80,
+   "age_to_ma": 60,
+   "set_in_scenario": "yes",
+   "real_case_needs": "a basin model: thermal history and source-rock kinetics"
+  },
+  {
+   "scenario": "2",
+   "object": "A",
+   "interval_order": 5,
+   "event": "no_migration_path",
+   "age_from_ma": null,
+   "age_to_ma": null,
+   "set_in_scenario": "yes",
+   "real_case_needs": "migration pathways from a calibrated basin model: carrier beds and structure through time"
+  },
+  {
+   "scenario": "2",
+   "object": "B",
+   "interval_order": 5,
+   "event": "trap_formed",
+   "age_from_ma": 70,
+   "age_to_ma": 65,
+   "set_in_scenario": "yes",
+   "real_case_needs": "thickness maps between pairs of horizons"
+  },
+  {
+   "scenario": "2",
+   "object": "B",
+   "interval_order": 5,
+   "event": "accumulation_window",
+   "age_from_ma": 80,
+   "age_to_ma": 60,
+   "set_in_scenario": "yes",
+   "real_case_needs": "a basin model: thermal history and source-rock kinetics"
+  },
+  {
+   "scenario": "2",
+   "object": "B",
+   "interval_order": 5,
+   "event": "no_migration_path",
+   "age_from_ma": null,
+   "age_to_ma": null,
+   "set_in_scenario": "yes",
+   "real_case_needs": "migration pathways from a calibrated basin model: carrier beds and structure through time"
+  }
+ ],
+ "checks": [
+  {
+   "scenario": "1",
+   "decisive_uncertainty": "Whether the fault at Trap B, active after accumulation, let the charge out",
+   "why": "Accumulation came after the trap formed, so both traps could keep it; the traps differ by the fault at B, which can leak while it is active",
+   "first_check": "Reprocess the seismic over the fault at Trap B to see whether it reaches the regional seal",
+   "check_type": "reprocessing",
+   "outcome_1": "The fault cuts the seal",
+   "action_1": "Trap B drops behind Trap A in the order of study",
+   "outcome_2": "The fault stops below the seal",
+   "action_2": "The two traps stay close; the fault is no longer a reason to prefer one"
+  },
+  {
+   "scenario": "2",
+   "decisive_uncertainty": "Which thermal model holds: when accumulation happened",
+   "why": "Only the last part of the accumulation window falls after the trap formed, in both traps; the fault at B matters less because less was retained to lose",
+   "first_check": "Measure maturity on existing source-rock samples to choose between the thermal models",
+   "check_type": "geochemistry laboratory",
+   "outcome_1": "Maturity fits the cool model",
+   "action_1": "Scenario 1 applies; the fault at Trap B becomes the next check",
+   "outcome_2": "Maturity fits the hot model",
+   "action_2": "Both traps hold late charge only; review the fluid type and the volumes before any further spending, or stop"
+  }
+ ],
+ "config": {
+  "units": {
+   "oil": "million bbl",
+   "gas": "bcf"
+  },
+  "states": [
+   "filled",
+   "model_zero",
+   "not_run",
+   "no_data",
+   "absent",
+   "not_correlated"
+  ],
+  "state_labels": {
+   "filled": "Model fill",
+   "model_zero": "Model shows no fill",
+   "not_run": "Not run",
+   "no_data": "No data",
+   "absent": "Interval absent",
+   "not_correlated": "Interval not correlated"
+  },
+  "event_order": [
+   "trap_formed",
+   "accumulation_window",
+   "fault_reactivated",
+   "uplift_erosion",
+   "no_migration_path"
+  ],
+  "event_labels": {
+   "trap_formed": "Trap takes its present shape",
+   "accumulation_window": "Accumulation in the model",
+   "fault_reactivated": "Fault active",
+   "uplift_erosion": "Uplift and erosion",
+   "no_migration_path": "No migration path reaches this interval in the model"
+  },
+  "event_notes": {
+   "fault_reactivated": "Assumption of this example: the fault can leak while it is active."
+  },
+  "assumption_phrases": {
+   "accumulation_window": {
+    "lead": "the thermal model",
+    "value": "{tag} (accumulation {from}–{to} Ma)"
+   }
+  },
+  "axis_old_ma": 90,
+  "seal_above_interval": 3,
+  "expected_overlap_my": {
+   "1": [
+    20,
+    20
+   ],
+   "2": [
+    5,
+    20
+   ]
+  },
+  "banned_phrases": [
+   "drill",
+   "well location",
+   "test trap",
+   "grid"
+  ],
+  "banned_exact": [
+   "Regional seal"
+  ]
+ }
+}</script>
+<script>
+(function () {
+  'use strict';
+
+  var D = JSON.parse(document.getElementById('tte-data').textContent);
+  var CFG = D.config;
+  var SMAX = 56;                         /* side of the largest square, in layout units */
+  var KINDS = ['oil', 'gas'];
+  var FIELD = { oil: 'oil_mmbbl', gas: 'gas_bcf' };
+  var KIND_LABEL = { oil: 'Oil', gas: 'Gas' };
+  var T_OLD = CFG.axis_old_ma, T_NOW = 0;  /* time axis, Ma */
+  var T_TICK = Math.ceil(T_OLD / 10) * 10 - 10;  /* oldest labelled tick */
+
+  /* one sign per state; drawn inline, no fonts or images are loaded */
+  var MARKS = {
+    filled: { id: 'squares', svg: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="7" width="9" height="9" fill="currentColor"/><rect x="14" y="8" width="8" height="8" fill="none" stroke="currentColor" stroke-width="1.8"/></svg>' },
+    model_zero: { id: 'zero', svg: '<svg viewBox="0 0 24 24" aria-hidden="true"><text x="12" y="19" text-anchor="middle" font-size="20" font-weight="700" fill="currentColor">0</text></svg>' },
+    not_run: { id: 'dots', svg: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="2.1" fill="currentColor"/><circle cx="12" cy="12" r="2.1" fill="currentColor"/><circle cx="19" cy="12" r="2.1" fill="currentColor"/></svg>' },
+    no_data: { id: 'question', svg: '<svg viewBox="0 0 24 24" aria-hidden="true"><text x="12" y="19" text-anchor="middle" font-size="20" font-weight="700" fill="currentColor">?</text></svg>' },
+    absent: { id: 'cross', svg: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5 L19 19 M19 5 L5 19" stroke="currentColor" stroke-width="2.4" fill="none"/></svg>' },
+    not_correlated: { id: 'notequal', svg: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9 H20 M4 15 H20 M16 4 L8 20" stroke="currentColor" stroke-width="2.2" fill="none"/></svg>' }
+  };
+
+  /* ---------------------------------------------------------------- data access */
+  function esc(t) {
+    return String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  }
+  function fmt(v) { return String(Math.round(v * 10) / 10); }
+  function cell(s, o, i) {
+    for (var n = 0; n < D.cells.length; n++) {
+      var c = D.cells[n];
+      if (c.scenario === s && c.object === o && c.interval_order === i) { return c; }
+    }
+    return null;
+  }
+  function scen(s) { return D.scenarios.filter(function (x) { return x.id === s; })[0]; }
+  function otherScen(s) { return D.scenarios.filter(function (x) { return x.id !== s; })[0].id; }
+  function otherObj(o) { return D.objects.filter(function (x) { return x !== o; })[0]; }
+  function ivName(i) { return D.intervals.filter(function (x) { return x.order === i; })[0].name; }
+  function eventsFor(s, o, i) {
+    return D.events.filter(function (e) {
+      return e.scenario === s && e.object === o && e.interval_order === i;
+    }).sort(function (a, b) {
+      return CFG.event_order.indexOf(a.event) - CFG.event_order.indexOf(b.event);
+    });
+  }
+  function ev(s, o, i, name) {
+    return eventsFor(s, o, i).filter(function (e) { return e.event === name; })[0] || null;
+  }
+  function agesText(e) {
+    if (e.age_from_ma === null) { return ''; }
+    if (e.age_from_ma === e.age_to_ma) { return 'from ' + fmt(e.age_from_ma) + ' Ma'; }
+    return fmt(e.age_from_ma) + '–' + fmt(e.age_to_ma) + ' Ma';
+  }
+  function vol(kind, v) { return fmt(v) + ' ' + CFG.units[kind]; }
+  function volPair(c) { return 'oil ' + vol('oil', c.oil_mmbbl) + ', gas ' + vol('gas', c.gas_bcf); }
+  function stateText(c) {
+    return c.state === 'filled' ? 'model fill, ' + volPair(c) : CFG.state_labels[c.state];
+  }
+
+  /* ---------------------------------------------------------------- calculations */
+  /* fixed scales: one maximum per channel over all scenarios; the scenario is not an argument */
+  var SCALE = {};
+  KINDS.forEach(function (k) {
+    SCALE[k] = Math.max.apply(null, D.cells.map(function (c) { return c[FIELD[k]] || 0; }));
+  });
+  function side(kind, v) { return SMAX * Math.sqrt(v / SCALE[kind]); }
+
+  /* how much of the accumulation window falls after the trap took its present shape (ages in Ma);
+     the trap has its present shape from the younger end of trap_formed */
+  function overlap(s, o, i) {
+    var acc = ev(s, o, i, 'accumulation_window'), trap = ev(s, o, i, 'trap_formed');
+    if (!acc || !trap) { return null; }
+    var windowMy = acc.age_from_ma - acc.age_to_ma;
+    var after = Math.min(acc.age_from_ma, trap.age_to_ma) - acc.age_to_ma;
+    after = Math.max(0, Math.min(after, windowMy));
+    return { after: after, before: windowMy - after, window: windowMy, refAge: trap.age_to_ma,
+             trapFrom: trap.age_from_ma, from: acc.age_from_ma, to: acc.age_to_ma };
+  }
+  function scenarioOverlap(s) {
+    var found = [], seen = {};
+    D.objects.forEach(function (o) {
+      D.intervals.forEach(function (iv) {
+        var ov = overlap(s, o, iv.order);
+        if (ov) {
+          var k = ov.after + '/' + ov.window + '/' + ov.refAge;
+          if (!seen[k]) { seen[k] = true; found.push(ov); }
+        }
+      });
+    });
+    return found.length === 1 ? found[0] : null;
+  }
+  function eventKeyed(filter, keyFn, valFn) {
+    var m = {};
+    D.events.filter(filter).forEach(function (e) { m[keyFn(e)] = valFn(e); });
+    return m;
+  }
+  function diffMaps(a, b) {
+    var keys = {}, out = [];
+    Object.keys(a).forEach(function (k) { keys[k] = true; });
+    Object.keys(b).forEach(function (k) { keys[k] = true; });
+    Object.keys(keys).sort().forEach(function (k) {
+      if (a[k] !== b[k]) { out.push({ key: k, a: a[k], b: b[k] }); }
+    });
+    return out;
+  }
+  /* rows of the event table that are not identical in the two scenarios */
+  function scenarioEventDiffs() {
+    var s1 = D.scenarios[0].id, s2 = D.scenarios[1].id;
+    var kf = function (e) { return e.object + '|' + e.interval_order + '|' + e.event; };
+    var vf = function (e) { return [e.age_from_ma, e.age_to_ma, e.set_in_scenario, e.real_case_needs].join('|'); };
+    return diffMaps(eventKeyed(function (e) { return e.scenario === s1; }, kf, vf),
+                    eventKeyed(function (e) { return e.scenario === s2; }, kf, vf));
+  }
+  /* events one trap has and the other has not, inside one scenario */
+  function objectEventDiffs(s) {
+    var oa = D.objects[0], ob = D.objects[1];
+    var kf = function (e) { return e.interval_order + '|' + e.event; };
+    var vf = function (e) { return e.age_from_ma + '|' + e.age_to_ma; };
+    return diffMaps(eventKeyed(function (e) { return e.scenario === s && e.object === oa; }, kf, vf),
+                    eventKeyed(function (e) { return e.scenario === s && e.object === ob; }, kf, vf));
+  }
+  /* the single assumption that differs: event name and its ages in each scenario */
+  function differingAssumption() {
+    var diffs = scenarioEventDiffs(), kinds = {};
+    diffs.forEach(function (d) { kinds[d.key.split('|')[2]] = true; });
+    var names = Object.keys(kinds);
+    if (names.length !== 1) { return null; }
+    var ages = {};
+    D.scenarios.forEach(function (sc) {
+      var set = {};
+      D.events.forEach(function (e) {
+        if (e.scenario === sc.id && e.event === names[0]) { set[e.age_from_ma + '|' + e.age_to_ma] = true; }
+      });
+      var list = Object.keys(set);
+      ages[sc.id] = list.length === 1 ? { from: Number(list[0].split('|')[0]), to: Number(list[0].split('|')[1]) } : null;
+    });
+    return { event: names[0], ages: ages, rows: diffs.length };
+  }
+  /* wording of the differing assumption for one scenario, e.g. "cool (accumulation 50–30 Ma)" */
+  function assumptionValue(d, sid) {
+    var v = d.ages[sid];
+    if (!v) { return '?'; }
+    return CFG.assumption_phrases[d.event].value.replace('{tag}', scen(sid).tag).replace('{from}', fmt(v.from)).replace('{to}', fmt(v.to));
+  }
+  /* rule behind check 7 */
+  function expectedUncertainty(s) {
+    var ov = scenarioOverlap(s);
+    if (!ov) { return { topic: 'none' }; }
+    if (ov.after === ov.window) {
+      var diffs = objectEventDiffs(s), kinds = {}, owners = {};
+      diffs.forEach(function (d) {
+        kinds[d.key.split('|')[1]] = true;
+        if (d.a !== undefined) { owners[D.objects[0]] = true; }
+        if (d.b !== undefined) { owners[D.objects[1]] = true; }
+      });
+      var k = Object.keys(kinds), w = Object.keys(owners);
+      if (k.length === 1 && k[0] === 'fault_reactivated' && w.length === 1) {
+        /* the fault has to be active after accumulation ended */
+        var late = D.events.every(function (e) {
+          if (e.scenario !== s || e.object !== w[0] || e.event !== 'fault_reactivated') { return true; }
+          var acc = ev(s, w[0], e.interval_order, 'accumulation_window');
+          return !acc || e.age_from_ma <= acc.age_to_ma;
+        });
+        return late ? { topic: 'fault', object: w[0], ov: ov } : { topic: 'none', ov: ov };
+      }
+      return { topic: 'none', ov: ov };
+    }
+    if (ov.after < ov.window / 2) { return { topic: 'thermal_model', ov: ov }; }
+    return { topic: 'none', ov: ov };
+  }
+  function classifyUncertainty(text) {
+    var t = text.toLowerCase();
+    if (/\bfault\b/.test(t)) { return 'fault'; }
+    if (/\bthermal model\b/.test(t)) { return 'thermal_model'; }
+    return 'unknown';
+  }
+  /* cells whose state or volumes differ between the scenarios */
+  function cellChanges() {
+    var s1 = D.scenarios[0].id, s2 = D.scenarios[1].id, out = [];
+    D.intervals.forEach(function (iv) {
+      D.objects.forEach(function (o) {
+        var a = cell(s1, o, iv.order), b = cell(s2, o, iv.order);
+        if (a.state !== b.state || a.oil_mmbbl !== b.oil_mmbbl || a.gas_bcf !== b.gas_bcf) {
+          out.push({ object: o, order: iv.order, a: a, b: b });
+        }
+      });
+    });
+    return out;
+  }
+
+  /* ---------------------------------------------------------------- text from data */
+  function compareSentence(kind, a, b, where) {
+    if (a < b) { return 'Less ' + kind + ' than ' + where + ': ' + fmt(a) + ' against ' + vol(kind, b) + '.'; }
+    if (a > b) { return 'More ' + kind + ' than ' + where + ': ' + fmt(a) + ' against ' + vol(kind, b) + '.'; }
+    return 'The same ' + kind + ' as ' + where + ': ' + vol(kind, a) + '.';
+  }
+  function summaryLines(s, o, i) {
+    var c = cell(s, o, i), lines = [];
+    if (c.state === 'filled') {
+      lines.push('Model fill in this scenario: ' + volPair(c) + '.');
+    } else if (c.state === 'model_zero') {
+      lines.push('Model shows no fill in this scenario: oil ' + vol('oil', c.oil_mmbbl) + ', gas ' + vol('gas', c.gas_bcf) +
+                 '. The zero is a result, not a gap in the data.');
+    } else if (c.state === 'not_run') {
+      lines.push('Not run: there is no model result for this level. This is not a zero.');
+    } else if (c.state === 'no_data') {
+      lines.push('No data: there are no input data for this interval at this trap. This is not a zero.');
+    } else if (c.state === 'absent') {
+      lines.push('Interval absent: this interval is not present at this trap.');
+    } else {
+      lines.push('Interval not correlated: this interval has not been tied to the sequence at this trap, so nothing is assigned to it.');
+    }
+    var oo = otherObj(o), c2 = cell(s, oo, i);
+    if (c.state === 'filled' && c2.state === 'filled') {
+      KINDS.forEach(function (k) { lines.push(compareSentence(k, c[FIELD[k]], c2[FIELD[k]], 'at Trap ' + oo)); });
+    } else {
+      lines.push('Trap ' + oo + ', same interval: ' + stateText(c2) + '.');
+    }
+    var t = otherScen(s);
+    lines.push('Scenario ' + t + ', same level: ' + stateText(cell(t, o, i)) + '.');
+    return lines;
+  }
+  function overlapLines(s, o, i) {
+    var ov = overlap(s, o, i);
+    if (!ov) {
+      return { big: 'No accumulation window is set for this interval, so the overlap is not calculated.', rest: [] };
+    }
+    var rest = ['Accumulation in the model ' + fmt(ov.from) + '–' + fmt(ov.to) + ' Ma: ' + fmt(ov.window) + ' My. The trap takes its present shape ' +
+                fmt(ov.trapFrom) + '–' + fmt(ov.refAge) + ' Ma. Before that: ' + fmt(ov.before) + ' of the ' + fmt(ov.window) + ' My.'];
+    if (i < CFG.seal_above_interval) { rest.push('This interval lies above the regional seal.'); }
+    if (i === CFG.seal_above_interval) { rest.push('This interval lies directly below the regional seal.'); }
+    if (ev(s, o, i, 'no_migration_path')) { rest.push(CFG.event_labels.no_migration_path + '.'); }
+    return { big: fmt(ov.after) + ' of the ' + fmt(ov.window) + ' My of accumulation fall after the trap took its present shape.', rest: rest };
+  }
+  function changeSentence(ch) {
+    var a = ch.a, b = ch.b, s1 = D.scenarios[0].id, s2 = D.scenarios[1].id;
+    var head = '<b>Trap ' + ch.object + ' · ' + esc(ivName(ch.order)) + '.</b> ';
+    if (a.state === 'filled' && b.state === 'filled') {
+      return head + KINDS.map(function (k) {
+        var x = a[FIELD[k]], y = b[FIELD[k]];
+        if (x === y) { return KIND_LABEL[k] + ' unchanged: ' + vol(k, x); }
+        return (y < x ? 'Less ' : 'More ') + k + ': ' + fmt(x) + ' → ' + vol(k, y);
+      }).join('. ') + '.';
+    }
+    if (b.state === 'filled') {
+      return head + 'Fill appears: ' + volPair(b) + '. Scenario ' + s1 + ': ' + CFG.state_labels[a.state] + '.';
+    }
+    if (a.state === 'filled') {
+      return head + 'Fill disappears: Scenario ' + s2 + ' gives ' + CFG.state_labels[b.state] + '. Scenario ' + s1 + ': ' + volPair(a) + '.';
+    }
+    return head + 'State changes: ' + CFG.state_labels[a.state] + ' → ' + CFG.state_labels[b.state] + '.';
+  }
+
+  /* ---------------------------------------------------------------- rendering (all return HTML strings) */
+  function sq(kind, v) {
+    var sd = side(kind, v).toFixed(3);
+    return '<span class="sq ' + kind + '" data-kind="' + kind + '" data-v="' + v + '" data-side="' + sd +
+           '" style="width:calc(var(--u)*' + sd + ');height:calc(var(--u)*' + sd + ')"></span>';
+  }
+  /* one level of the trap card: a button across the card, name on the left, content on the right */
+  function levelHtml(s, o, iv, sel) {
+    var c = cell(s, o, iv.order), inner;
+    if (c.state === 'filled') {
+      inner = '<span class="chs">' + KINDS.map(function (k) {
+        return '<span class="ch"><span class="sqbox">' + sq(k, c[FIELD[k]]) + '</span> <span class="cht"><span class="chl">' + KIND_LABEL[k] +
+               '</span> <span class="chv"><b>' + fmt(c[FIELD[k]]) + '</b> ' + CFG.units[k] + '</span></span></span>';
+      }).join(' ') + '</span>';
+    } else {
+      inner = '<span class="mark">' + MARKS[c.state].svg + '</span> <span class="stl">' + esc(CFG.state_labels[c.state]) + '</span>';
+      if (c.state === 'model_zero') {
+        inner += ' <span class="stv">oil ' + vol('oil', c.oil_mmbbl) + ' · gas ' + vol('gas', c.gas_bcf) + '</span>';
+      }
+    }
+    return '<button type="button" class="lvl' + (sel ? ' sel' : '') + '" data-c="' + o + '-' + iv.order + '" data-level="' + iv.order +
+           '" data-state="' + c.state + '" aria-pressed="' + (sel ? 'true' : 'false') + '" aria-label="Trap ' + o + ', level ' + iv.order + ', ' +
+           esc(iv.name) + ': ' + esc(stateText(c)) + '"><span class="ln"><span class="n">' + iv.order + '</span> ' + esc(iv.name) +
+           (iv.note ? ' <span class="note">' + esc(iv.note) + '</span>' : '') + '</span> <span class="lc st-' + c.state + '">' + inner + '</span></button>';
+  }
+  /* one line about the trap, read from the event table: is there a fault and when is it active */
+  function faultNote(s, o) {
+    var seen = {}, list = [];
+    D.events.forEach(function (e) {
+      if (e.scenario === s && e.object === o && e.event === 'fault_reactivated' && e.age_from_ma !== null) {
+        var k = fmt(e.age_from_ma) + '–' + fmt(e.age_to_ma);
+        if (!seen[k]) { seen[k] = true; list.push(k); }
+      }
+    });
+    if (!list.length) { return 'No fault at this trap.'; }
+    if (list.length === 1) { return 'One fault, active ' + list[0] + ' Ma.'; }
+    return 'Faults active ' + list.join(' and ') + ' Ma.';
+  }
+  function renderTrapSwitch(t) {
+    return D.objects.map(function (o) {
+      var on = o === t;
+      return '<button type="button" class="tb" data-t="' + o + '" aria-pressed="' + (on ? 'true' : 'false') + '">Trap ' + o +
+             (on ? '<span class="on"> · shown</span>' : '') + '</button>';
+    }).join(' ');
+  }
+  /* the card of one trap: its name, the line about the fault, five levels from top to bottom */
+  function renderCard(s, t, sel) {
+    var h = '<p class="ct" id="card-title">Trap ' + t + '</p> <p class="cn" id="card-note">' + esc(faultNote(s, t)) + '</p>';
+    D.intervals.forEach(function (iv) { h += ' ' + levelHtml(s, t, iv, sel === t + '-' + iv.order); });
+    return h;
+  }
+  function legendTicks(kind) { return [SCALE[kind] / 4, SCALE[kind] / 2, SCALE[kind]]; }
+  function renderLegends() {
+    var h = '';
+    KINDS.forEach(function (k) {
+      h += '<div class="lg"><h3>' + KIND_LABEL[k] + ' scale · ' + CFG.units[k] + '</h3><div class="lgs">' +
+        legendTicks(k).map(function (v) {
+          return '<span class="lgi">' + sq(k, v) + ' <span class="chv"><b>' + fmt(v) + '</b> ' + CFG.units[k] + '</span></span>';
+        }).join(' ') + '</div><p class="fine">Square area is proportional to volume. Largest square: ' + vol(k, SCALE[k]) +
+        ', fixed for both scenarios.</p></div>';
+    });
+    h += '<div class="lg lg-st"><h3>Level states</h3><ul>' + CFG.states.map(function (st) {
+      return '<li><span class="sw st-' + st + '" data-state="' + st + '" data-mark="' + MARKS[st].id + '"><span class="mark">' +
+             MARKS[st].svg + '</span></span> <span>' + esc(CFG.state_labels[st]) + '</span></li>';
+    }).join('') + '</ul><p class="fine">Oil and gas are separate channels, each with its own scale. They are never added together.</p></div>';
+    return h;
+  }
+  function renderSwitch(s) {
+    return D.scenarios.map(function (sc) {
+      var on = sc.id === s;
+      return '<button type="button" class="sc" data-s="' + sc.id + '" aria-pressed="' + (on ? 'true' : 'false') + '">' +
+             '<span class="k">Scenario ' + sc.id + (on ? ' · shown' : '') + '</span> <span class="nm">' + esc(sc.name) + '</span></button>';
+    }).join('');
+  }
+  function renderAssumption(s) {
+    var d = differingAssumption();
+    if (!d || !CFG.assumption_phrases[d.event]) { return 'The scenarios do not differ by exactly one assumption: see the checks below.'; }
+    var ph = CFG.assumption_phrases[d.event];
+    return 'The one assumption that differs: ' + esc(ph.lead) + ' — ' + D.scenarios.map(function (sc) {
+      return '<span class="av' + (sc.id === s ? ' on' : '') + '">' + esc(assumptionValue(d, sc.id)) + '</span>';
+    }).join(' / ');
+  }
+  function timelineSvg(s, o, i, W) {
+    var rows = [];
+    CFG.event_order.forEach(function (name) {
+      var e = ev(s, o, i, name), e2 = ev(s, otherObj(o), i, name);
+      if (e && e.age_from_ma !== null) { rows.push({ e: e }); }
+      else if (!e && e2 && e2.age_from_ma !== null) { rows.push({ missing: name }); }
+    });
+    if (!rows.length) { return ''; }
+    var padL = 8, padR = 30, rowH = 36, top = 4;
+    var x = function (a) { return padL + (T_OLD - a) / (T_OLD - T_NOW) * (W - padL - padR); };
+    var axisY = top + rows.length * rowH + 4, H = axisY + 24;
+    var ov = overlap(s, o, i), g = '', a, refLine = '';
+    if (ov) {
+      refLine = '<line x1="' + x(ov.refAge).toFixed(1) + '" y1="' + top + '" x2="' + x(ov.refAge).toFixed(1) + '" y2="' + axisY +
+        '" stroke="rgb(232,190,104)" stroke-width="1" stroke-dasharray="3 3"/>';
+    }
+    for (a = T_TICK; a >= T_NOW; a -= 10) {
+      g += '<line x1="' + x(a).toFixed(1) + '" y1="' + top + '" x2="' + x(a).toFixed(1) + '" y2="' + axisY + '" stroke="#22252b" stroke-width="1"/>';
+    }
+    rows.forEach(function (r, n) {
+      var y = top + n * rowH, by = y + 19, bh = 9;
+      if (r.missing) {
+        g += '<text x="' + padL + '" y="' + (y + 13) + '" class="tl-dim">' + esc(CFG.event_labels[r.missing]) + ' · no such event at Trap ' + o + '</text>';
+        return;
+      }
+      var e = r.e, from = e.age_from_ma, to = e.age_to_ma;
+      g += '<text x="' + padL + '" y="' + (y + 13) + '" class="tl-lab">' + esc(CFG.event_labels[e.event]) + ' · ' + agesText(e) + '</text>';
+      if (e.event === 'accumulation_window' && ov) {
+        if (ov.before > 0) {
+          g += '<rect x="' + x(from).toFixed(1) + '" y="' + (by + 0.5) + '" width="' + (x(from - ov.before) - x(from)).toFixed(1) + '" height="' + (bh - 1) +
+               '" fill="none" stroke="#bdb8ab" stroke-width="1.2" stroke-dasharray="4 3"/>';
+        }
+        if (ov.after > 0) {
+          g += '<rect x="' + x(to + ov.after).toFixed(1) + '" y="' + by + '" width="' + (x(to) - x(to + ov.after)).toFixed(1) + '" height="' + bh +
+               '" fill="rgb(232,190,104)"/>';
+        }
+      } else {
+        g += '<rect x="' + x(from).toFixed(1) + '" y="' + by + '" width="' + Math.max(2, x(to) - x(from)).toFixed(1) + '" height="' + bh + '" fill="#bdb8ab"/>';
+      }
+    });
+    g = refLine + g;
+    g += '<line x1="' + x(T_OLD).toFixed(1) + '" y1="' + axisY + '" x2="' + x(T_NOW).toFixed(1) + '" y2="' + axisY + '" stroke="#77756e" stroke-width="1"/>';
+    for (a = T_TICK; a >= T_NOW; a -= 10) {
+      g += '<line x1="' + x(a).toFixed(1) + '" y1="' + axisY + '" x2="' + x(a).toFixed(1) + '" y2="' + (axisY + 4) + '" stroke="#77756e" stroke-width="1"/>';
+      g += '<text x="' + x(a).toFixed(1) + '" y="' + (axisY + 17) + '" text-anchor="middle" class="tl-ax">' + a + (a === T_NOW ? ' Ma' : '') + '</text>';
+    }
+    return '<svg class="tl" width="' + W + '" height="' + H + '" viewBox="0 0 ' + W + ' ' + H +
+           '" role="img" aria-label="Event timeline, ' + T_OLD + ' to ' + T_NOW + ' Ma">' + g + '</svg>';
+  }
+  function renderPanel(s, c, W) {
+    if (!c) {
+      return '<h2>Level history</h2><p class="hint">Select a level in the card: the events set for it, how much of the accumulation window falls after the trap took its present shape, and what each event would need in a real case.</p>';
+    }
+    var o = c.split('-')[0], i = Number(c.split('-')[1]);
+    var evs = eventsFor(s, o, i);
+    var h = '<h2>Trap ' + o + ' · ' + esc(ivName(i)) + '</h2><p class="sub">Scenario ' + s + ' · ' + esc(scen(s).name) + '</p>';
+    h += '<div class="sum" id="p-sum">' + summaryLines(s, o, i).map(function (l) { return '<p>' + esc(l) + '</p>'; }).join(' ') + '</div>';
+    if (!evs.length) {
+      h += '<div class="sec"><h3>Event timeline</h3><p class="hint" id="p-ov">No events are set for this level in this scenario, so there is no timeline and no overlap to calculate.</p></div>';
+      return h;
+    }
+    var ol = overlapLines(s, o, i);
+    h += '<div class="sec"><h3>Event timeline · ' + T_OLD + ' to ' + T_NOW + ' Ma, older on the left</h3><div class="tlwrap">' + timelineSvg(s, o, i, W) + '</div>';
+    if (overlap(s, o, i)) {
+      h += '<p class="fine">Accumulation: the filled bar is the part after the trap took its present shape, the dashed outline is the part before it.</p>';
+    }
+    var notes = evs.filter(function (e) { return CFG.event_notes[e.event]; }).map(function (e) { return CFG.event_notes[e.event]; });
+    if (notes.length) {
+      h += '<p class="fine" id="p-note">' + notes.map(esc).join(' ') + '</p>';
+    }
+    h += '<div class="ov" id="p-ov"><p class="big">' + esc(ol.big) + '</p> ' + ol.rest.map(function (l) { return '<p>' + esc(l) + '</p>'; }).join(' ') + '</div>';
+    h += '<p class="caveat">An overlap in time does not prove charge.</p></div>';
+    h += '<div class="sec"><h3>Events in this level</h3><ul class="evs" id="p-evs">' + evs.map(function (e) {
+      return '<li><span class="en">' + esc(CFG.event_labels[e.event]) + '</span>' + (e.age_from_ma !== null ? ' <span class="ea">· ' + agesText(e) + '</span>' : '') +
+             ' <span class="row2"><span class="tag">' + (e.set_in_scenario === 'yes' ? 'Set in this scenario' : 'Not set in this scenario') +
+             '</span> In a real case needs: ' + esc(e.real_case_needs) + '</span></li>';
+    }).join(' ') + '</ul></div>';
+    return h;
+  }
+  function renderChanged() {
+    var d = differingAssumption(), ch = cellChanges(), s1 = D.scenarios[0].id, s2 = D.scenarios[1].id;
+    var total = D.objects.length * D.intervals.length;
+    var h = '<h2>What changed between the scenarios</h2>';
+    if (d && CFG.assumption_phrases[d.event]) {
+      var ph = CFG.assumption_phrases[d.event];
+      h += '<p>From Scenario ' + s1 + ' to Scenario ' + s2 + ': ' + esc(ph.lead) + ' is ' + esc(assumptionValue(d, s2)) +
+           ' instead of ' + esc(assumptionValue(d, s1)) + '. Nothing else in the event table differs.</p>';
+    }
+    h += '<p class="fine" style="margin:0 0 4px">Levels that changed: ' + ch.length + ' of ' + total + '. Scenario ' + s1 + ' → Scenario ' + s2 + '.</p>';
+    h += '<ul class="chg">' + ch.map(function (c) { return '<li>' + changeSentence(c) + '</li>'; }).join(' ') + '</ul>';
+    return h;
+  }
+  function checkRow(s) { return D.checks.filter(function (r) { return r.scenario === s; })[0]; }
+  function renderCheckFirst(s) {
+    var r = checkRow(s), t = otherScen(s), ov = scenarioOverlap(s), ov2 = scenarioOverlap(t), d = differingAssumption();
+    var h = '<h2>What to check first · Scenario ' + s + '</h2><ol class="chain">';
+    var changed = '';
+    if (d && CFG.assumption_phrases[d.event] && ov && ov2) {
+      var ph = CFG.assumption_phrases[d.event];
+      changed = 'Here ' + ph.lead + ' is ' + assumptionValue(d, s) + '; in Scenario ' + t + ' it is ' + assumptionValue(d, t) +
+                '. Accumulation after the trap took its present shape: ' + fmt(ov.after) + ' of ' + fmt(ov.window) + ' My (Scenario ' + t + ': ' +
+                fmt(ov2.after) + ' of ' + fmt(ov2.window) + ' My).';
+    }
+    h += '<li><span class="st">What changed</span> ' + esc(changed) + '</li>';
+    h += '<li><span class="st">The decisive uncertainty</span> <span class="lead">' + esc(r.decisive_uncertainty) + '</span> <span class="why">Why: ' + esc(r.why) + '.</span></li>';
+    h += '<li><span class="st">The first check</span> <span class="lead">' + esc(r.first_check) + '</span> <span class="why"><span class="tag">' + esc(r.check_type) + '</span></span></li>';
+    h += '<li><span class="st">What each outcome changes</span><div class="ifs">' +
+         '<div class="if"><span class="w">If</span> <span class="o">' + esc(r.outcome_1) + '</span> <span class="w">then</span> ' + esc(r.action_1) + '</div> ' +
+         '<div class="if"><span class="w">If</span> <span class="o">' + esc(r.outcome_2) + '</span> <span class="w">then</span> ' + esc(r.action_2) + '</div></div></li>';
+    h += '</ol><p class="rule">If you cannot say which scenario holds, the check that separates the scenarios comes first.</p>';
+    return h;
+  }
+
+  /* ---------------------------------------------------------------- built-in checks */
+  function textOf(html) {
+    var d = document.createElement('div');
+    d.innerHTML = html;
+    return d.textContent.replace(/\s+/g, ' ').trim();
+  }
+  function nodesOf(html, selector) {
+    var d = document.createElement('div');
+    d.innerHTML = html;
+    return Array.prototype.slice.call(d.querySelectorAll(selector));
+  }
+  function distinct(list) {
+    var seen = {};
+    return list.every(function (v) { if (seen[v]) { return false; } seen[v] = true; return true; });
+  }
+  function badFluidWords(text, kind) {
+    var words = ['lost', 'escaped', 'leaked', 'no ' + kind];
+    return words.filter(function (w) { return new RegExp('\\b' + w + '\\b', 'i').test(text); });
+  }
+  /* banned wording: phrases in any letter case, and exact strings with their capitals */
+  function bannedIn(text) {
+    var low = text.toLowerCase();
+    return CFG.banned_phrases.filter(function (ph) { return low.indexOf(ph) !== -1; })
+      .concat(CFG.banned_exact.filter(function (ph) { return text.indexOf(ph) !== -1; }));
+  }
+  /* text of every state of the page: both scenarios, both traps, every level, every block */
+  function allTexts() {
+    var texts = [], sids = D.scenarios.map(function (s) { return s.id; });
+    sids.forEach(function (s) {
+      texts.push(textOf(renderSwitch(s)), textOf(renderAssumption(s)), textOf(renderCheckFirst(s)), textOf(renderPanel(s, null, 600)));
+      D.objects.forEach(function (o) {
+        texts.push(textOf(renderCard(s, o, null)));
+        D.intervals.forEach(function (iv) { texts.push(textOf(renderPanel(s, o + '-' + iv.order, 600))); });
+      });
+    });
+    D.objects.forEach(function (o) { texts.push(textOf(renderTrapSwitch(o))); });
+    texts.push(textOf(renderChanged()), textOf(renderLegends()));
+    return texts;
+  }
+  function runChecks() {
+    var out = [], sids = D.scenarios.map(function (s) { return s.id; });
+    function add(name, problems, okText) {
+      out.push({ name: name, pass: problems.length === 0, detail: problems.length ? problems.join('; ') : okText });
+    }
+
+    /* 1. six states: six labels, six signs, six looks */
+    (function () {
+      var p = [], st = CFG.states;
+      if (st.length !== 6) { p.push('expected 6 states, found ' + st.length); }
+      if (!distinct(st.map(function (s) { return CFG.state_labels[s]; }))) { p.push('labels repeat'); }
+      if (!distinct(st.map(function (s) { return MARKS[s].id; })) || !distinct(st.map(function (s) { return MARKS[s].svg; }))) { p.push('signs repeat'); }
+      var look = {};
+      Array.prototype.forEach.call(document.querySelectorAll('#legends .sw'), function (el) {
+        var cs = getComputedStyle(el);
+        look[el.getAttribute('data-state')] = cs.borderTopStyle + ' ' + cs.backgroundImage;
+      });
+      var plain = st.filter(function (s) { return s !== 'filled'; });
+      if (!distinct(plain.map(function (s) { return look[s]; }))) { p.push('border and hatching repeat among the five non-filled states'); }
+      ['not_run', 'no_data'].forEach(function (s) {
+        if (look.model_zero === look[s]) { p.push('model_zero is drawn like ' + s); }
+      });
+      var levelsSeen = 0;
+      sids.forEach(function (s) {
+        D.objects.forEach(function (o) {
+          nodesOf(renderCard(s, o, null), '.lvl').forEach(function (el) {
+            var box = el.querySelector('.lc'), state = el.getAttribute('data-state'), txt = box.textContent, id = s + ':' + el.getAttribute('data-c');
+            levelsSeen++;
+            if (state !== cell(s, o, Number(el.getAttribute('data-level'))).state || !box.classList.contains('st-' + state)) { p.push(id + ' is drawn in another state'); }
+            if (state === 'filled') { return; }
+            st.forEach(function (other) {
+              if (other === 'filled') { return; }
+              var has = txt.indexOf(CFG.state_labels[other]) !== -1;
+              if (other === state && !has) { p.push(id + ' lacks its own label'); }
+              if (other !== state && has) { p.push(id + ' carries the label of ' + other); }
+            });
+            if (!box.querySelector('.mark svg')) { p.push(id + ' has no sign'); }
+            if (state !== 'model_zero' && /\d/.test(txt)) { p.push(id + ' shows a number although it is ' + state); }
+            if (state === 'model_zero' && !/oil 0 .*gas 0 /.test(txt)) { p.push(id + ' does not show its zeros'); }
+          });
+        });
+      });
+      if (levelsSeen !== sids.length * D.objects.length * D.intervals.length) { p.push(levelsSeen + ' levels read'); }
+      add('Six states, six labels and signs; a model zero never looks like "Not run" or "No data"', p,
+          '6 labels, 6 signs, ' + levelsSeen + ' levels read: both traps in both scenarios');
+    })();
+
+    /* 2. the same scales in both scenarios */
+    (function () {
+      var p = [], n = 0, expectK = {};
+      KINDS.forEach(function (k) {
+        var perScenario = sids.map(function (s) {
+          return Math.max.apply(null, D.cells.filter(function (c) { return c.scenario === s; }).map(function (c) { return c[FIELD[k]] || 0; }));
+        });
+        if (SCALE[k] !== Math.max.apply(null, perScenario)) { p.push(k + ' scale is not the maximum over all data'); }
+        expectK[k] = SMAX * SMAX / SCALE[k];
+      });
+      var htmls = [renderLegends()];
+      sids.forEach(function (s) { D.objects.forEach(function (o) { htmls.push(renderCard(s, o, null)); }); });
+      htmls.forEach(function (h, idx) {
+        nodesOf(h, '.sq').forEach(function (el) {
+          var k = el.getAttribute('data-kind'), v = Number(el.getAttribute('data-v')), sd = Number(el.getAttribute('data-side'));
+          n++;
+          if (v > 0 && Math.abs(sd * sd / v - expectK[k]) > expectK[k] * 0.002) { p.push(k + ' square for ' + v + ' is off scale (part ' + idx + ')'); }
+          if (el.style.width !== el.style.height) { p.push(k + ' mark for ' + v + ' is not a square'); }
+        });
+      });
+      add('Oil and gas scales are the same in both scenarios', p,
+          'oil maximum ' + vol('oil', SCALE.oil) + ', gas maximum ' + vol('gas', SCALE.gas) + '; ' + n + ' squares on scale');
+    })();
+
+    /* 3. oil and gas are never added together */
+    (function () {
+      var p = [], n = 0, allowed = {}, texts = allTexts();
+      KINDS.forEach(function (k) {
+        allowed[CFG.units[k]] = {};
+        D.cells.forEach(function (c) { if (c[FIELD[k]] !== null) { allowed[CFG.units[k]][fmt(c[FIELD[k]])] = true; } });
+        legendTicks(k).forEach(function (v) { allowed[CFG.units[k]][fmt(v)] = true; });
+      });
+      var unitAlt = KINDS.map(function (k) { return CFG.units[k]; }).join('|');
+      var re = new RegExp('(\\d+(?:\\.\\d+)?)(?:\\s*(?:against|→)\\s*(\\d+(?:\\.\\d+)?))?\\s*(' + unitAlt + ')', 'g');
+      texts.forEach(function (t) {
+        var m;
+        while ((m = re.exec(t)) !== null) {
+          [m[1], m[2]].forEach(function (num) {
+            if (num === undefined) { return; }
+            n++;
+            if (!allowed[m[3]][num]) { p.push(num + ' ' + m[3] + ' is not a value of its own channel'); }
+          });
+        }
+        if (/\b(total|combined|sum|boe|oil equivalent)\b/i.test(t)) { p.push('a combined figure is mentioned: ' + t.slice(0, 60)); }
+      });
+      add('Oil and gas are never added together', p, n + ' volumes on the page, each one a value of its own channel');
+    })();
+
+    /* 4. exactly one assumption differs between the scenarios */
+    (function () {
+      var p = [], d = differingAssumption(), diffs = scenarioEventDiffs();
+      if (!diffs.length) { p.push('the scenarios are identical'); }
+      else if (!d) { p.push('more than one kind of event differs'); }
+      else {
+        if (d.event !== 'accumulation_window') { p.push('the differing event is ' + d.event); }
+        diffs.forEach(function (x) {
+          if (x.a === undefined || x.b === undefined) { p.push(x.key + ' exists in one scenario only'); return; }
+          if (x.a.split('|').slice(2).join('|') !== x.b.split('|').slice(2).join('|')) { p.push(x.key + ' differs in more than its ages'); }
+        });
+        sids.forEach(function (s) { if (d.ages[s] === null) { p.push('scenario ' + s + ' has no single accumulation window'); } });
+      }
+      add('Only the accumulation window differs between the scenarios', p,
+          d && d.ages[sids[0]] && d.ages[sids[1]] ? 'accumulation ' + fmt(d.ages[sids[0]].from) + '–' + fmt(d.ages[sids[0]].to) + ' Ma against ' +
+            fmt(d.ages[sids[1]].from) + '–' + fmt(d.ages[sids[1]].to) + ' Ma; all other events identical' : '');
+    })();
+
+    /* 5. the text follows the numbers */
+    (function () {
+      var p = [], n = 0;
+      if (badFluidWords('In this scenario the gas was lost.', 'gas').length !== 1 || badFluidWords('There is no oil here.', 'oil').length !== 1 ||
+          badFluidWords('Less gas than at Trap A.', 'gas').length !== 0) { p.push('the word detector fails its own control'); }
+      D.cells.forEach(function (c) {
+        if (c.state !== 'filled') { return; }
+        var id = c.scenario + ':' + c.object + '-' + c.interval_order;
+        var txt = textOf(renderPanel(c.scenario, c.object + '-' + c.interval_order, 600));
+        var first = summaryLines(c.scenario, c.object, c.interval_order)[0];
+        n++;
+        KINDS.forEach(function (k) {
+          if (c[FIELD[k]] > 0) {
+            badFluidWords(txt, k).forEach(function (w) { p.push(id + ': "' + w + '" although ' + k + ' is ' + vol(k, c[FIELD[k]])); });
+          }
+          if (first.indexOf(k + ' ' + vol(k, c[FIELD[k]])) === -1) { p.push(id + ': summary does not state ' + k + ' ' + vol(k, c[FIELD[k]])); }
+        });
+        var c2 = cell(c.scenario, otherObj(c.object), c.interval_order);
+        if (c2.state === 'filled') {
+          KINDS.forEach(function (k) {
+            var a = c[FIELD[k]], b = c2[FIELD[k]];
+            var word = a < b ? 'Less ' : (a > b ? 'More ' : 'The same ');
+            if (txt.indexOf(word + k) === -1) { p.push(id + ': comparison of ' + k + ' does not follow ' + a + ' against ' + b); }
+          });
+        }
+      });
+      add('Level text follows the numbers: where gas or oil is above zero, the text never says it is gone', p,
+          n + ' filled levels: volumes restated from the data, comparisons recomputed');
+    })();
+
+    /* 6. how much of the accumulation window falls after the trap took its present shape */
+    (function () {
+      var p = [], parts = [];
+      sids.forEach(function (s) {
+        var ov = scenarioOverlap(s), want = CFG.expected_overlap_my[s];
+        if (!ov) { p.push('scenario ' + s + ': no single overlap value'); return; }
+        if (ov.after !== want[0] || ov.window !== want[1]) { p.push('scenario ' + s + ': calculated ' + ov.after + ' of ' + ov.window + ', expected ' + want.join(' of ')); }
+        var shown = textOf(renderPanel(s, D.objects[1] + '-' + CFG.seal_above_interval, 600));
+        if (shown.indexOf(fmt(ov.after) + ' of the ' + fmt(ov.window) + ' My') === -1) { p.push('scenario ' + s + ': the panel does not show the calculated overlap'); }
+        parts.push('Scenario ' + s + ': ' + fmt(ov.after) + ' of ' + fmt(ov.window) + ' My');
+      });
+      add('The share of accumulation after the trap took its present shape is calculated from the event table', p, parts.join('; '));
+    })();
+
+    /* 7. the decisive uncertainty follows from the data */
+    (function () {
+      var p = [], parts = [];
+      sids.forEach(function (s) {
+        var exp = expectedUncertainty(s), r = checkRow(s);
+        if (!r) { p.push('scenario ' + s + ': no row in the check table'); return; }
+        var got = classifyUncertainty(r.decisive_uncertainty);
+        if (exp.topic === 'none') { p.push('scenario ' + s + ': the data give no rule'); return; }
+        if (got !== exp.topic) { p.push('scenario ' + s + ': data point to ' + exp.topic + ', the table says "' + r.decisive_uncertainty + '"'); }
+        if (exp.topic === 'fault' && r.decisive_uncertainty.indexOf('Trap ' + exp.object) === -1) { p.push('scenario ' + s + ': the trap with the fault is not named'); }
+        parts.push('Scenario ' + s + ': ' + (exp.topic === 'fault' ? 'full overlap, traps differ only by the fault at Trap ' + exp.object : 'overlap below half, thermal model'));
+      });
+      add('The decisive uncertainty follows from the data', p, parts.join('; '));
+    })();
+
+    /* 8. the first check differs between the scenarios */
+    (function () {
+      var p = [], types = sids.map(function (s) { return checkRow(s).check_type; }), firsts = sids.map(function (s) { return checkRow(s).first_check; });
+      if (!distinct(types) || !distinct(firsts)) { p.push('the same first check in both scenarios'); }
+      sids.forEach(function (s) {
+        var t = textOf(renderCheckFirst(s)), r = checkRow(s);
+        ['decisive_uncertainty', 'first_check', 'outcome_1', 'action_1', 'outcome_2', 'action_2'].forEach(function (k) {
+          if (t.indexOf(r[k]) === -1) { p.push('scenario ' + s + ': ' + k + ' is missing from the chain'); }
+        });
+      });
+      add('The first check is different in the two scenarios', p, types.join(' against '));
+    })();
+
+    /* 9. no network addresses in this file */
+    (function () {
+      var p = [], html = document.documentElement.outerHTML;
+      var re = new RegExp(['ht', 'tps?:', '|', '/', '/[a-z0-9]', '|', '\\bww', 'w\\.', '|', '\\bws', 's?:', '|', '\\bft', 'p:'].join(''), 'gi');
+      var m = html.match(re);
+      if (m) { p.push(m.length + ' address-like strings, first: ' + m[0]); }
+      var ext = document.querySelectorAll('link[href], script[src], img, iframe, object, embed, video, audio, source');
+      if (ext.length) { p.push(ext.length + ' elements that load a resource'); }
+      add('The file holds no network addresses and loads nothing', p, 'no addresses, no linked styles, scripts, fonts or images');
+    })();
+
+    /* 10. banned phrases */
+    (function () {
+      var p = [], texts = allTexts();
+      if (bannedIn('Test Trap A first').length !== 1 || bannedIn('A drilling target').length !== 1 || bannedIn('Pick a well location').length !== 1 ||
+          bannedIn('A grid of traps').length !== 1 || bannedIn('Regional seal').length !== 1 ||
+          bannedIn('This level lies below the regional seal; the first check is a laboratory test').length !== 0) { p.push('the phrase detector fails its own control'); }
+      var live = document.body.cloneNode(true);
+      Array.prototype.forEach.call(live.querySelectorAll('script, style, #notice'), function (el) { el.parentNode.removeChild(el); });
+      texts.push(live.textContent);
+      texts.forEach(function (t) {
+        bannedIn(t).forEach(function (ph) { p.push('"' + ph + '" in: ' + t.slice(0, 50)); });
+      });
+      add('No banned phrase outside the synthetic-example note', p,
+          (CFG.banned_phrases.length + CFG.banned_exact.length) + ' phrases searched in ' + texts.length + ' texts');
+    })();
+
+    /* 11. every control is a button with a name, in the tab order */
+    (function () {
+      var p = [], n = 0, list = [];
+      sids.forEach(function (s) {
+        list = list.concat(nodesOf(renderSwitch(s), 'button'));
+        D.objects.forEach(function (o) {
+          list = list.concat(nodesOf(renderCard(s, o, null), 'button'));
+          D.intervals.forEach(function (iv) { list = list.concat(nodesOf(renderCard(s, o, o + '-' + iv.order), 'button')); });
+        });
+      });
+      D.objects.forEach(function (o) { list = list.concat(nodesOf(renderTrapSwitch(o), 'button')); });
+      var onPage = Array.prototype.slice.call(document.querySelectorAll('button'));
+      list.concat(onPage).forEach(function (el) {
+        var name = (el.getAttribute('aria-label') || el.textContent || '').replace(/\s+/g, ' ').trim();
+        n++;
+        if (!name) { p.push('a button without a name'); }
+        if (el.tabIndex < 0 || el.disabled || el.hasAttribute('hidden') || el.getAttribute('aria-hidden') === 'true') { p.push('"' + name.slice(0, 30) + '" is out of the tab order'); }
+        if (el.getAttribute('aria-pressed') !== 'true' && el.getAttribute('aria-pressed') !== 'false') { p.push('"' + name.slice(0, 30) + '" does not say whether it is pressed'); }
+      });
+      onPage.forEach(function (el) { if (!el.getClientRects().length) { p.push('a button on the page is not rendered'); } });
+      var want = D.scenarios.length + D.objects.length + D.intervals.length;
+      if (onPage.length !== want) { p.push(onPage.length + ' buttons on the page, expected ' + want); }
+      Array.prototype.forEach.call(document.querySelectorAll('[data-s], [data-t], [data-c], [onclick], [tabindex], a[href], input, select, textarea'), function (el) {
+        if (el.tagName !== 'BUTTON') { p.push('a control that is not a button: ' + el.tagName.toLowerCase()); }
+      });
+      var live = document.getElementById('live');
+      if (!live || live.getAttribute('aria-live') !== 'polite' || !live.textContent) { p.push('the status line for screen readers is missing or empty'); }
+      add('Every control is a button with an accessible name, in the tab order', p, onPage.length + ' buttons on the page, ' + n + ' read in all states; status line present');
+    })();
+
+    return out;
+  }
+  function renderChecks(results) {
+    var failed = results.filter(function (r) { return !r.pass; });
+    var verdict = failed.length ? failed.length + ' OF ' + results.length + ' FAILED' : 'ALL ' + results.length + ' PASS';
+    return '<h2>Built-in checks</h2><p class="verdict ' + (failed.length ? 'bad' : 'ok') + '" id="verdict">' + verdict + '</p><ol class="cks">' +
+      results.map(function (r, n) {
+        return '<li><span class="r">' + (r.pass ? 'PASS' : 'FAIL') + '</span> <b>' + (n + 1) + '. ' + esc(r.name) + '.</b> ' + esc(r.detail) + '</li>';
+      }).join(' ') + '</ol>';
+  }
+
+  /* ---------------------------------------------------------------- state in the address
+     #s=1&c=B-3  scenario 1, the card of Trap B, level 3 selected
+     #s=1&t=B    scenario 1, the card of Trap B, no level selected
+     no address  scenario 1, the card of the first trap, no level selected */
+  function parseHash() {
+    var st = { s: D.scenarios[0].id, t: D.objects[0], c: null };
+    location.hash.replace(/^#/, '').split('&').forEach(function (kv) {
+      var k = kv.split('=')[0], v = decodeURIComponent(kv.split('=')[1] || '');
+      if (k === 's' && scen(v)) { st.s = v; }
+      if (k === 't' && D.objects.indexOf(v) !== -1) { st.t = v; }
+      if (k === 'c') {
+        var o = v.split('-')[0], i = Number(v.split('-')[1]);
+        if (D.objects.indexOf(o) !== -1 && D.intervals.some(function (iv) { return iv.order === i; })) { st.c = o + '-' + i; }
+      }
+    });
+    if (st.c) { st.t = st.c.split('-')[0]; }
+    return st;
+  }
+  function setState(st) {
+    var h = '#s=' + st.s + (st.c ? '&c=' + st.c : '&t=' + st.t);
+    if (location.hash === h) { render(); } else { location.hash = h; }
+  }
+  function $(id) { return document.getElementById(id); }
+  /* which control holds the focus: a scenario button, a trap button or a level (by its number);
+     the buttons are rebuilt on every render */
+  function focusKey() {
+    var el = document.activeElement;
+    if (!el || el === document.body || !el.getAttribute) { return null; }
+    if (el.hasAttribute('data-s')) { return { attr: 'data-s', value: el.getAttribute('data-s') }; }
+    if (el.hasAttribute('data-t')) { return { attr: 'data-t', value: el.getAttribute('data-t') }; }
+    if (el.hasAttribute('data-level')) { return { attr: 'data-level', value: el.getAttribute('data-level') }; }
+    return null;
+  }
+  function restoreFocus(key) {
+    if (!key) { return; }
+    var list = document.querySelectorAll('button[' + key.attr + ']');
+    for (var n = 0; n < list.length; n++) {
+      if (list[n].getAttribute(key.attr) === key.value) { list[n].focus({ preventScroll: true }); return; }
+    }
+  }
+  /* short line for screen readers; rewritten only when the state changes */
+  function statusLine(st) {
+    var part = 'Trap ' + st.t + ' shown. No level selected.';
+    if (st.c) { part = 'Trap ' + st.t + ', ' + ivName(Number(st.c.split('-')[1])) + ' selected.'; }
+    return 'Scenario ' + st.s + ' shown. ' + part;
+  }
+  function render() {
+    var st = parseHash(), key = focusKey();
+    $('switch').innerHTML = renderSwitch(st.s);
+    $('assume').innerHTML = renderAssumption(st.s);
+    $('tswitch').innerHTML = renderTrapSwitch(st.t);
+    $('card').innerHTML = renderCard(st.s, st.t, st.c);
+    $('legends').innerHTML = renderLegends();
+    var panel = $('panel'), cs = getComputedStyle(panel);
+    var W = Math.max(260, Math.floor(panel.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight)));
+    panel.innerHTML = renderPanel(st.s, st.c, W);
+    $('changed').innerHTML = renderChanged();
+    $('checkfirst').innerHTML = renderCheckFirst(st.s);
+    document.body.setAttribute('data-shown-scenario', st.s);
+    document.body.setAttribute('data-shown-trap', st.t);
+    document.body.setAttribute('data-shown-level', st.c || '');
+    var line = statusLine(st);
+    if ($('live').textContent !== line) { $('live').textContent = line; }
+    restoreFocus(key);
+  }
+  /* arrow keys move the focus and select nothing: up and down along the levels of the card,
+     left and right between the two trap buttons */
+  document.addEventListener('keydown', function (e) {
+    var el = e.target, k = e.key, list, step;
+    if (!el || !el.classList || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) { return; }
+    if (el.classList.contains('lvl') && (k === 'ArrowUp' || k === 'ArrowDown')) {
+      list = document.querySelectorAll('#card .lvl');
+      step = k === 'ArrowDown' ? 1 : -1;
+    } else if (el.classList.contains('tb') && (k === 'ArrowLeft' || k === 'ArrowRight')) {
+      list = document.querySelectorAll('#tswitch .tb');
+      step = k === 'ArrowRight' ? 1 : -1;
+    } else {
+      return;
+    }
+    var next = list[Array.prototype.indexOf.call(list, el) + step];
+    if (next) { e.preventDefault(); next.focus(); }
+  });
+  document.addEventListener('click', function (e) {
+    var el = e.target.closest ? e.target.closest('[data-s],[data-t],[data-c]') : null;
+    if (!el) { return; }
+    var st = parseHash();
+    if (el.hasAttribute('data-s')) {
+      st.s = el.getAttribute('data-s');
+    } else if (el.hasAttribute('data-t')) {
+      /* another trap: the number of the selected level is kept */
+      st.t = el.getAttribute('data-t');
+      if (st.c) { st.c = st.t + '-' + st.c.split('-')[1]; }
+    } else {
+      st.c = el.getAttribute('data-c');
+      st.t = st.c.split('-')[0];
+    }
+    setState(st);
+  });
+  window.addEventListener('hashchange', render);
+  window.addEventListener('resize', render);
+
+  render();
+  $('checks').innerHTML = renderChecks(runChecks());
+})();
+</script>
+</body>
+</html>
