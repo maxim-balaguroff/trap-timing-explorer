@@ -1,0 +1,41 @@
+scenario,object,interval_order,event,age_from_ma,age_to_ma,set_in_scenario,real_case_needs
+1,A,2,trap_formed,70,65,yes,thickness maps between pairs of horizons
+1,A,2,accumulation_window,50,30,yes,a basin model: thermal history and source-rock kinetics
+1,A,2,uplift_erosion,10,5,yes,erosion estimates from wells or outcrop
+1,B,2,trap_formed,70,65,yes,thickness maps between pairs of horizons
+1,B,2,accumulation_window,50,30,yes,a basin model: thermal history and source-rock kinetics
+1,B,2,fault_reactivated,20,15,yes,seismic imaging of the fault against the seal
+1,B,2,uplift_erosion,10,5,yes,erosion estimates from wells or outcrop
+1,A,3,trap_formed,70,65,yes,thickness maps between pairs of horizons
+1,A,3,accumulation_window,50,30,yes,a basin model: thermal history and source-rock kinetics
+1,A,3,uplift_erosion,10,5,yes,erosion estimates from wells or outcrop
+1,B,3,trap_formed,70,65,yes,thickness maps between pairs of horizons
+1,B,3,accumulation_window,50,30,yes,a basin model: thermal history and source-rock kinetics
+1,B,3,fault_reactivated,20,15,yes,seismic imaging of the fault against the seal
+1,B,3,uplift_erosion,10,5,yes,erosion estimates from wells or outcrop
+1,A,5,trap_formed,70,65,yes,thickness maps between pairs of horizons
+1,A,5,accumulation_window,50,30,yes,a basin model: thermal history and source-rock kinetics
+1,A,5,no_migration_path,,,yes,migration pathways from a calibrated basin model: carrier beds and structure through time
+1,B,5,trap_formed,70,65,yes,thickness maps between pairs of horizons
+1,B,5,accumulation_window,50,30,yes,a basin model: thermal history and source-rock kinetics
+1,B,5,no_migration_path,,,yes,migration pathways from a calibrated basin model: carrier beds and structure through time
+2,A,2,trap_formed,70,65,yes,thickness maps between pairs of horizons
+2,A,2,accumulation_window,80,60,yes,a basin model: thermal history and source-rock kinetics
+2,A,2,uplift_erosion,10,5,yes,erosion estimates from wells or outcrop
+2,B,2,trap_formed,70,65,yes,thickness maps between pairs of horizons
+2,B,2,accumulation_window,80,60,yes,a basin model: thermal history and source-rock kinetics
+2,B,2,fault_reactivated,20,15,yes,seismic imaging of the fault against the seal
+2,B,2,uplift_erosion,10,5,yes,erosion estimates from wells or outcrop
+2,A,3,trap_formed,70,65,yes,thickness maps between pairs of horizons
+2,A,3,accumulation_window,80,60,yes,a basin model: thermal history and source-rock kinetics
+2,A,3,uplift_erosion,10,5,yes,erosion estimates from wells or outcrop
+2,B,3,trap_formed,70,65,yes,thickness maps between pairs of horizons
+2,B,3,accumulation_window,80,60,yes,a basin model: thermal history and source-rock kinetics
+2,B,3,fault_reactivated,20,15,yes,seismic imaging of the fault against the seal
+2,B,3,uplift_erosion,10,5,yes,erosion estimates from wells or outcrop
+2,A,5,trap_formed,70,65,yes,thickness maps between pairs of horizons
+2,A,5,accumulation_window,80,60,yes,a basin model: thermal history and source-rock kinetics
+2,A,5,no_migration_path,,,yes,migration pathways from a calibrated basin model: carrier beds and structure through time
+2,B,5,trap_formed,70,65,yes,thickness maps between pairs of horizons
+2,B,5,accumulation_window,80,60,yes,a basin model: thermal history and source-rock kinetics
+2,B,5,no_migration_path,,,yes,migration pathways from a calibrated basin model: carrier beds and structure through time
